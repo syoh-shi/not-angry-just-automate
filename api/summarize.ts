@@ -5,7 +5,7 @@ import * as gmi from "../lib/providers/gmi";
 import * as nosana from "../lib/providers/nosana";
 import * as daytona from "../lib/providers/daytona";
 
-export const config = { runtime: "edge" };
+export const config = { runtime: "nodejs" };
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") {
