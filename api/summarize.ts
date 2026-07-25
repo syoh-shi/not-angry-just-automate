@@ -12,10 +12,19 @@ export default async function handler(req: Request): Promise<Response> {
     return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405 });
   }
 
-  const { transcript, agreement } = (await req.json()) as {
-    transcript: TranscriptEntry[];
-    agreement: ScheduleAgreement | null;
-  };
+  let transcript: TranscriptEntry[];
+  let agreement: ScheduleAgreement | null;
+  try {
+    ({ transcript, agreement } = (await req.json()) as {
+      transcript: TranscriptEntry[];
+      agreement: ScheduleAgreement | null;
+    });
+  } catch {
+    return new Response(JSON.stringify({ error: "Invalid JSON body" }), { status: 400 });
+  }
+  if (!Array.isArray(transcript)) {
+    return new Response(JSON.stringify({ error: "Invalid JSON body" }), { status: 400 });
+  }
 
   let trace: ToolTraceEntry[] = createToolTrace();
 

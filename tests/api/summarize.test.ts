@@ -18,6 +18,34 @@ describe("POST /api/summarize", () => {
     expect(res.status).toBe(405);
   });
 
+  it("returns 400 for a POST with a malformed JSON body", async () => {
+    const { default: handler } = await import("../../api/summarize");
+    const res = await handler(
+      new Request("http://localhost/api/summarize", {
+        method: "POST",
+        body: "{not valid json",
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toBeTruthy();
+  });
+
+  it("returns 400 for a POST with valid JSON but a missing/wrong-type transcript field", async () => {
+    const { default: handler } = await import("../../api/summarize");
+    const res = await handler(
+      new Request("http://localhost/api/summarize", {
+        method: "POST",
+        body: JSON.stringify({ transcript: null, agreement: null }),
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toBeTruthy();
+  });
+
   it("falls back to local summary/score/ICS when every sponsor tool is unconfigured, and records fallback trace entries", async () => {
     vi.doMock("../../lib/providers/aiand", async () => {
       const actual = await vi.importActual<typeof import("../../lib/providers/aiand")>(
