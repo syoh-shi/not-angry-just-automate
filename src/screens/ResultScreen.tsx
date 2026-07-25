@@ -1,4 +1,6 @@
 import { TranscriptEntry } from "../types";
+import { ToolTraceEntry } from "../../lib/tool-trace";
+import { ToolTraceBar } from "../components/ToolTraceBar";
 
 export interface SummarizeResult {
   summary: string;
@@ -6,6 +8,7 @@ export interface SummarizeResult {
   verified: boolean;
   satisfactionScore: number | null;
   icsUrl: string | null;
+  toolTrace: ToolTraceEntry[];
 }
 
 export function ResultScreen(props: { transcript: TranscriptEntry[]; result: SummarizeResult | null; loading: boolean }) {
@@ -27,7 +30,12 @@ export function ResultScreen(props: { transcript: TranscriptEntry[]; result: Sum
         ))}
       </ul>
       {props.result.satisfactionScore !== null && <p>対応品質スコア: {props.result.satisfactionScore}</p>}
-      {props.result.icsUrl && <a href={props.result.icsUrl}>日程をカレンダーに追加</a>}
+      {props.result.icsUrl && (
+        <a href={`data:text/calendar;charset=utf-8,${encodeURIComponent(props.result.icsUrl)}`} download="wifi-install.ics">
+          日程をカレンダーに追加
+        </a>
+      )}
+      <ToolTraceBar trace={props.result.toolTrace} />
     </div>
   );
 }
