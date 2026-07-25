@@ -35,14 +35,12 @@ export default async function handler(req: Request): Promise<Response> {
     );
   }
 
-  const data = (await upstream.json()) as {
-    client_secret: { value: string; expires_at: number };
-  };
+  const data = (await upstream.json()) as { value: string; expires_at: number };
 
   return new Response(
     JSON.stringify({
-      client_secret: data.client_secret.value,
-      expires_at: data.client_secret.expires_at,
+      client_secret: data.value,
+      expires_at: data.expires_at,
     }),
     { status: 200, headers: { "Content-Type": "application/json" } }
   );

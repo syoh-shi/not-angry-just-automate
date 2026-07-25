@@ -33,7 +33,7 @@ describe("POST /api/session", () => {
       "fetch",
       vi.fn(async () =>
         new Response(
-          JSON.stringify({ client_secret: { value: "ek_test_123", expires_at: 1234567890 } }),
+          JSON.stringify({ value: "ek_test_123", expires_at: 1234567890 }),
           { status: 200 }
         )
       )
