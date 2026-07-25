@@ -17,7 +17,7 @@ function buildInstructions(form: RequestFormData): string {
 住所: ${form.address}
 契約番号: ${form.contractNumber}
 目的: ${form.purpose}
-
+${form.imageDescription ? `参考画像の情報: ${form.imageDescription}\n` : ""}
 会話は次の5ステップの順に進めてください。各ステップが完了したら、
 必ず mark_step_complete ツールを呼び出してください。
 1. 本人確認
@@ -66,7 +66,13 @@ export function useRealtimeSession(form: RequestFormData) {
       ]);
     }
     if (event.type === "response.function_call_arguments.done" && event.name === "mark_step_complete") {
-      const args = JSON.parse(event.arguments);
+      let args: any;
+      try {
+        args = JSON.parse(event.arguments);
+      } catch (err) {
+        console.error("Failed to parse mark_step_complete arguments", err);
+        return;
+      }
       const step = args.step as TaskStepId;
       setCompletedSteps((prev) => new Set(prev).add(step));
       if (step === "日程調整" && args.date && args.time_range) {
@@ -96,7 +102,16 @@ export function useRealtimeSession(form: RequestFormData) {
 
       const dc = pc.createDataChannel("oai-events");
       dcRef.current = dc;
-      dc.addEventListener("message", (e) => handleServerEvent(JSON.parse(e.data)));
+      dc.addEventListener("message", (e) => {
+        let parsed: any;
+        try {
+          parsed = JSON.parse(e.data);
+        } catch (err) {
+          console.error("Failed to parse Realtime server event", err);
+          return;
+        }
+        handleServerEvent(parsed);
+      });
       dc.addEventListener("open", () => {
         dc.send(
           JSON.stringify({

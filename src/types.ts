@@ -19,6 +19,7 @@ export interface RequestFormData {
   contractNumber: string;
   purpose: string;
   imageBase64?: string;
+  imageDescription?: string;
 }
 
 export interface TranscriptEntry {

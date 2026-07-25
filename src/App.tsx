@@ -13,7 +13,22 @@ export function App() {
   const [result, setResult] = useState<SummarizeResult | null>(null);
   const [loading, setLoading] = useState(false);
 
-  function handleFormSubmit(data: RequestFormData) {
+  async function handleFormSubmit(data: RequestFormData) {
+    if (data.imageBase64) {
+      try {
+        const res = await fetch("/api/analyze-image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: data.imageBase64 }),
+        });
+        const { description } = await res.json();
+        if (description) {
+          data = { ...data, imageDescription: description };
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
     setForm(data);
     setScreen("call");
   }
