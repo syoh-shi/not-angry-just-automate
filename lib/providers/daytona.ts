@@ -19,7 +19,23 @@ export function buildIcs(agreement: ScheduleAgreement): string {
   ].join("\n");
 }
 
-const DAYTONA_SCRIPT_TEMPLATE = (dateArg: string, timeRangeArg: string) => `
+// The untrusted agreement (LLM tool-call arguments captured live during a
+// voice call) must never be spliced into Python source text. Instead it is
+// JSON-encoded and base64-encoded here; the base64 alphabet contains no
+// quote/backslash/newline characters, so it cannot break out of the Python
+// string literal it is embedded in. The sandboxed script decodes it back
+// into data with base64.b64decode + json.loads and never evaluates it as code.
+const DAYTONA_SCRIPT_TEMPLATE = (agreement: ScheduleAgreement) => {
+  const payloadJson = JSON.stringify({
+    date: agreement.date,
+    time_range: agreement.timeRange,
+  });
+  const payloadB64 = Buffer.from(payloadJson, "utf-8").toString("base64");
+  return `
+import base64, json
+
+payload = json.loads(base64.b64decode("${payloadB64}").decode("utf-8"))
+
 def build_ics(date, time_range):
     date_compact = date.replace("-", "")
     start_time = time_range.split("-")[0]
@@ -36,8 +52,9 @@ def build_ics(date, time_range):
     ]
     return "\\n".join(lines)
 
-print(build_ics("${dateArg}", "${timeRangeArg}"))
+print(build_ics(payload["date"], payload["time_range"]))
 `.trim();
+};
 
 export async function structureScheduleInSandbox(
   agreement: ScheduleAgreement
@@ -57,9 +74,7 @@ export async function structureScheduleInSandbox(
   let sandbox;
   try {
     sandbox = await daytona.create();
-    const response = await sandbox.process.codeRun(
-      DAYTONA_SCRIPT_TEMPLATE(agreement.date, agreement.timeRange)
-    );
+    const response = await sandbox.process.codeRun(DAYTONA_SCRIPT_TEMPLATE(agreement));
     if (response.exitCode !== 0) {
       throw new Error(`Daytona exit code: ${response.exitCode}`);
     }
